@@ -8,6 +8,7 @@ on:
       - '*.zip'
       - 'app/**'
       - '.github/workflows/unzip.yml'
+      - 'package.json'
   workflow_dispatch:
 
 permissions:
@@ -27,9 +28,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node -e "const p=require('./package.json'); if(p.version!=='1.0.24') process.exit(1); console.log('Package version:',p.version)"
-          grep -q 'versionCode 25' app/build.gradle
-          grep -q 'versionName "1.0.24"' app/build.gradle
+          node -e "const p=require('./package.json'); if(p.version!=='1.0.25') process.exit(1); console.log('Package version:',p.version)"
+          grep -q 'versionCode 26' app/build.gradle
+          grep -q 'versionName "1.0.25"' app/build.gradle
           grep -q 'signingConfigs.release' app/build.gradle
           echo "Repository version and release signing configuration verified."
 
@@ -115,14 +116,14 @@ jobs:
             exit 1
           fi
           "$APKSIGNER" verify --verbose "$APK"
-          echo "APK certificate matches the configured keystore."
+          echo "APK certificate matches the configured release keystore."
           echo "Certificate SHA-256: $APK_CERT"
           ls -lh "$APK"
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: NEXUS-1.0.24-WireGuard
+          name: NEXUS-1.0.25-Login-Check
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
