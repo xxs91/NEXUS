@@ -77,19 +77,19 @@ body.dark-mode .back-line{color:#f2f3f5}
 <section id="appView" class="hidden">
 <section id="screen-home" class="mainScreen">
 <div class="connect-card" id="nexusConnect">
- <div class="connect-kicker">NEXUS NETWORK</div><div class="connect-title">连接，更简单</div><div class="connect-sub">选择一个地区，查看可用节点</div>
+ <div class="connect-kicker">NEXUS NETWORK</div><div class="connect-title">连接，更简单</div><div class="connect-sub">香港 · WireGuard 专用节点</div>
  <div class="connect-ring" id="connectRing"><div class="connect-symbol">N.</div></div>
  <div class="connect-state" id="connectState">尚未连接</div><div class="connect-detail" id="connectDetail">准备就绪</div>
  <button class="connect-main-btn" id="connectBtn">连接</button>
- <div class="connect-region" id="openNodes"><div><strong id="selectedRegion">🇩🇪 德国</strong><small id="selectedNode">自动选择 · Frankfurt 01</small></div><span class="arrow">›</span></div>
+ <div class="connect-region" style="cursor:default"><div><strong id="selectedRegion">🇭🇰 香港</strong><small id="selectedNode">Hong Kong · 47.238.166.225</small></div><span class="pill">可用节点</span></div>
+ <div class="actions" style="justify-content:center;margin-top:12px"><button class="secondary" id="importConfigBtn">导入本机配置</button><input id="configFile" type="file" accept=".conf,text/plain" hidden></div>
  <div class="connect-meta"><span>◷ <b id="nodeLatency">—</b> 延迟</span><span>◇ 节点选择</span></div>
- <div class="demo-note">界面演示：当前仅展示交互与状态动画，尚未连接真实网络服务。</div>
+ <div class="demo-note" id="vpnNote">请先导入从服务器安全取得的 phone.conf。配置只在本机当前会话中使用，不会上传账户或云端。</div>
 </div>
 <div class="node-sheet hidden" id="nodeSheet"><div class="node-panel"><div class="sheet-head"><div><div class="connect-kicker">LOCATION</div><h2 id="sheetTitle">选择地区</h2></div><button class="sheet-close" id="closeNodes">×</button></div><div id="countryList"></div><div id="nodeList" class="hidden"></div></div></div>
 </section>
 <section id="screen-country" class="mainScreen hidden">
-<div class="screen-heading"><div class="tag">LOCATIONS</div><h1>选择国家</h1><p class="muted">选择地区后查看可选节点</p></div>
-<div class="card" id="countryPageList"></div>
+<div class="screen-heading"><div class="tag">LOCATIONS</div><h1>可用节点</h1><p class="muted">目前仅部署并验证了香港节点，其他地区暂不显示。</p></div><div class="card"><div class="row"><span>🇭🇰 香港 · Hong Kong</span><b class="status">已部署</b></div><div class="small muted">WireGuard · UDP 51820</div></div>
 </section>
 <section id="screen-settings" class="mainScreen hidden">
 <div class="settings-heading"><div class="tag">YOUR ACCOUNT</div><h2>设置</h2></div><nav class="tabs"><button class="active" data-tab="home">个人中心</button><button data-tab="plans">服务套餐</button><button data-tab="orders">我的订单</button><button data-tab="profile">个人资料</button><button data-tab="about">关于 NEXUS</button><button data-tab="admin" id="adminTab" class="hidden">管理后台</button></nav>
@@ -105,7 +105,7 @@ body.dark-mode .back-line{color:#f2f3f5}
 <section id="tab-plans" class="tabPanel hidden"><div class="section-title">服务套餐</div><div id="plansList" class="grid"><div class="card muted">正在加载套餐…</div></div></section>
 <section id="tab-orders" class="tabPanel hidden"><div class="section-title">我的订单</div><div class="card" id="ordersList">正在加载订单…</div></section>
 <section id="tab-profile" class="tabPanel hidden"><div class="section-title">个人资料</div><div class="card"><label class="field"><span>昵称</span><input id="profileNick" maxlength="40"></label><button id="saveProfile">保存资料</button><div id="profileMsg" class="notice hidden"></div></div></section>
-<section id="tab-about" class="tabPanel hidden"><div class="section-title">关于 NEXUS</div><div class="card hero"><div class="tag">APPLICATION INFORMATION</div><h1>NEXUS</h1><p class="muted">版本信息与安装包签名核验</p><div class="row"><span>应用版本</span><b>1.0.22</b></div><div class="row"><span>Version Code</span><b>23</b></div><div class="row"><span>构建类型</span><b>Release</b></div></div><div class="card"><div class="section-title">签名证书</div><div class="small muted">本版本签名证书 SHA-256 指纹</div><p style="font-family:monospace;font-size:12px;line-height:1.7;overflow-wrap:anywhere;margin:12px 0">6321bc8dac6a5b79afeb18e077269192a6f735786d58877ed40262b8098a19ab</p><div class="notice success">此指纹由 GitHub Actions 构建流程与 Release APK 实际证书比对确认。</div></div><div class="foot">NEXUS · DIGITAL SERVICE</div></section>
+<section id="tab-about" class="tabPanel hidden"><div class="section-title">关于 NEXUS</div><div class="card hero"><div class="tag">APPLICATION INFORMATION</div><h1>NEXUS</h1><p class="muted">版本信息与安装包签名核验</p><div class="row"><span>应用版本</span><b>1.0.23</b></div><div class="row"><span>Version Code</span><b>24</b></div><div class="row"><span>构建类型</span><b>Release</b></div></div><div class="card"><div class="section-title">签名证书</div><div class="small muted">本版本签名证书 SHA-256 指纹</div><p style="font-family:monospace;font-size:12px;line-height:1.7;overflow-wrap:anywhere;margin:12px 0">6321bc8dac6a5b79afeb18e077269192a6f735786d58877ed40262b8098a19ab</p><div class="notice success">此指纹由 GitHub Actions 构建流程与 Release APK 实际证书比对确认。</div></div><div class="foot">NEXUS · DIGITAL SERVICE</div></section>
 <section id="tab-admin" class="tabPanel hidden"><div class="section-title">管理后台</div><div class="notice">仅授予数据库中管理员名单内的账户访问权。不要把管理员权限开放给普通用户。</div><div class="card"><h3>待处理订单</h3><div id="adminOrders">加载中…</div></div><div class="card"><h3>用户订阅管理</h3><p class="small muted">输入用户 UID 与套餐 ID，为该用户开通订阅。请仅处理已核实的订单。</p><label class="field"><span>用户 UID</span><input id="grantUid" placeholder="Auth User UUID"></label><label class="field"><span>套餐 ID</span><input id="grantPlan" placeholder="套餐 UUID"></label><button id="grantBtn">确认开通订阅</button><div id="adminMsg" class="notice hidden"></div></div></section>
 <div class="actions"><button id="logoutBtn" class="secondary">退出登录</button></div>
 </section>
@@ -169,23 +169,86 @@ $('grantBtn').onclick=async()=>{const uid=$('grantUid').value.trim(),pid=$('gran
 function logout(){sb.auth.signOut().then(()=>{user=null;showApp(false)})}$('logoutBtn').onclick=logout;$('topLogout').onclick=logout;
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabPanel').forEach(x=>x.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden')});
 
-// Local UI prototype only: no VPN tunnel or remote node connection is started.
-const demoRegions=[{name:'德国',flag:'🇩🇪',nodes:[['Frankfurt 01','—'],['Frankfurt 02','—'],['Berlin 01','—']]},{name:'美国',flag:'🇺🇸',nodes:[['New York 01','—'],['Los Angeles 01','—']]},{name:'日本',flag:'🇯🇵',nodes:[['Tokyo 01','—'],['Osaka 01','—']]},{name:'新加坡',flag:'🇸🇬',nodes:[['Singapore 01','—'],['Singapore 02','—']]},{name:'英国',flag:'🇬🇧',nodes:[['London 01','—']]},{name:'法国',flag:'🇫🇷',nodes:[['Paris 01','—']]}];
-function renderCountryPage(){
- const box=$('countryPageList'); if(!box)return;
- box.innerHTML=demoRegions.map((r,i)=>`<div class="country-item" data-country-page="${i}"><span class="flag">${r.flag}</span><span class="country-copy"><b>${r.name}</b><small>${r.nodes.length} 个演示节点 · 暂无实时数据</small></span><span class="selected-check">›</span></div>`).join('');
- box.querySelectorAll('[data-country-page]').forEach(el=>el.onclick=()=>{chosenRegion=demoRegions[+el.dataset.countryPage];showNodes();$('nodeSheet').classList.remove('hidden')});
+// Real WireGuard connection: configuration is selected locally and kept in memory only.
+let wireguardConfig = null;
+let vpnBusy = false;
+const sheet = $('nodeSheet');
+$('openNodes')?.removeAttribute('onclick');
+$('importConfigBtn').onclick = () => $('configFile').click();
+$('configFile').addEventListener('change', async (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    if (!file.name.toLowerCase().endsWith('.conf')) throw new Error('请选择 WireGuard .conf 配置文件。');
+    if (file.size > 64 * 1024) throw new Error('配置文件异常：大小不能超过 64 KB。');
+    const text = await file.text();
+    if (!text.includes('[Interface]') || !text.includes('[Peer]') || !text.includes('PrivateKey')) throw new Error('文件不是有效的 WireGuard 客户端配置。');
+    wireguardConfig = text;
+    $('vpnNote').textContent = '已在本机载入配置：' + file.name + '。不会上传到云端；退出应用后需要重新导入。';
+    $('connectState').textContent = '配置已就绪';
+    $('connectDetail').textContent = '香港 WireGuard 节点';
+    $('connectBtn').textContent = '连接';
+    msg('vpnNote','配置已载入本机内存。');
+  } catch (error) {
+    wireguardConfig = null;
+    $('vpnNote').textContent = error.message || '配置读取失败。';
+  } finally {
+    event.target.value = '';
+  }
+});
+function showVpnError(error) {
+  const message = (error && (error.message || error)) || '未知错误';
+  $('connectState').textContent = '连接失败';
+  $('connectDetail').textContent = String(message).slice(0, 180);
+  $('connectRing').classList.remove('connecting');
+  $('connectBtn').textContent = '重试连接';
 }
-document.querySelectorAll('[data-screen]').forEach(btn=>btn.addEventListener('click',()=>{
- document.querySelectorAll('.mainScreen').forEach(x=>x.classList.add('hidden'));
- $('screen-'+btn.dataset.screen).classList.remove('hidden');
- document.querySelectorAll('[data-screen]').forEach(x=>x.classList.toggle('active',x===btn));
- if(btn.dataset.screen==='country')renderCountryPage();
-}));
-let chosenRegion=demoRegions[0],chosenNode=chosenRegion.nodes[0],demoConnected=false,demoBusy=false;
-const sheet=$('nodeSheet'),countries=$('countryList'),nodes=$('nodeList');function showCountries(){ $('sheetTitle').textContent='选择地区';countries.classList.remove('hidden');nodes.classList.add('hidden');countries.innerHTML=demoRegions.map((r,i)=>`<div class="country-item" data-region="${i}"><span class="flag">${r.flag}</span><span class="country-copy"><b>${r.name}</b><small>${r.nodes.length} 个演示节点</small></span><span class="selected-check">${r===chosenRegion?'✓':'›'}</span></div>`).join('');countries.querySelectorAll('[data-region]').forEach(el=>el.onclick=()=>{chosenRegion=demoRegions[+el.dataset.region];showNodes()})}
-function showNodes(){ $('sheetTitle').textContent=chosenRegion.flag+' '+chosenRegion.name;countries.classList.add('hidden');nodes.classList.remove('hidden');nodes.innerHTML='<div class="back-line" id="backCountries">‹ 所有地区</div>'+chosenRegion.nodes.map((n,i)=>`<div class="node-item" data-node="${i}"><span class="node-copy"><b>${n[0]}</b><small>示例节点 · 尚无实时数据</small></span><span class="latency">${n[1]}</span><span class="selected-check">${n===chosenNode&&chosenRegion===window.prevRegion?'✓':'›'}</span></div>`).join('');$('backCountries').onclick=showCountries;nodes.querySelectorAll('[data-node]').forEach(el=>el.onclick=()=>{chosenNode=chosenRegion.nodes[+el.dataset.node];$('selectedRegion').textContent=chosenRegion.flag+' '+chosenRegion.name;$('selectedNode').textContent=chosenNode[0];$('nodeLatency').textContent=chosenNode[1]==='—'?'—':chosenNode[1];sheet.classList.add('hidden');$('connectState').textContent='尚未连接';$('connectDetail').textContent='已选择节点 · 演示模式';demoConnected=false;$('connectBtn').textContent='连接'})}
-$('openNodes').onclick=()=>{showCountries();sheet.classList.remove('hidden')};$('closeNodes').onclick=()=>sheet.classList.add('hidden');sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.add('hidden')});$('connectBtn').onclick=()=>{if(demoBusy)return;demoBusy=true;demoConnected=false;$('connectBtn').disabled=true;$('connectBtn').textContent='处理中…';$('connectRing').classList.add('connecting');$('connectState').textContent='正在连接';$('connectDetail').textContent='正在演示连接动画…';setTimeout(()=>{$('connectRing').classList.remove('connecting');$('connectState').textContent='演示已完成';$('connectDetail').textContent='此原型没有建立真实网络连接';$('connectBtn').textContent='重新演示';$('connectBtn').disabled=false;demoBusy=false},1500)};
+async function refreshVpnStatus() {
+  try {
+    const plugin = window.Capacitor?.Plugins?.NexusVpn;
+    if (!plugin) return;
+    const result = await plugin.getStatus();
+    const connected = result.state === 'connected';
+    $('connectState').textContent = connected ? '已连接' : '尚未连接';
+    $('connectDetail').textContent = connected ? 'WireGuard 加密隧道运行中' : (wireguardConfig ? '配置已就绪' : '请先导入本机配置');
+    $('connectBtn').textContent = connected ? '断开连接' : '连接';
+    $('connectRing').classList.toggle('connecting', false);
+  } catch (_) {}
+}
+$('connectBtn').onclick = async () => {
+  if (vpnBusy) return;
+  const plugin = window.Capacitor?.Plugins?.NexusVpn;
+  if (!plugin) { showVpnError('原生 VPN 引擎不可用，请确认安装的是 NEXUS Android 正式版。'); return; }
+  vpnBusy = true;
+  $('connectBtn').disabled = true;
+  try {
+    const status = await plugin.getStatus();
+    if (status.state === 'connected') {
+      $('connectState').textContent = '正在断开';
+      await plugin.disconnect();
+      $('connectState').textContent = '尚未连接';
+      $('connectDetail').textContent = '隧道已断开';
+      $('connectBtn').textContent = '连接';
+    } else {
+      if (!wireguardConfig) throw new Error('请先点击“导入本机配置”，选择 phone.conf。');
+      $('connectRing').classList.add('connecting');
+      $('connectState').textContent = '正在连接';
+      $('connectDetail').textContent = '正在请求 Android VPN 权限并启动 WireGuard…';
+      await plugin.connect({config: wireguardConfig});
+      $('connectRing').classList.remove('connecting');
+      $('connectState').textContent = '已连接';
+      $('connectDetail').textContent = 'WireGuard 加密隧道运行中';
+      $('connectBtn').textContent = '断开连接';
+    }
+  } catch (error) {
+    showVpnError(error);
+  } finally {
+    vpnBusy = false;
+    $('connectBtn').disabled = false;
+  }
+};
+refreshVpnStatus();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshVpnStatus(); });
 
 const {data:{session}}=await sb.auth.getSession();if(session?.user){user=session.user;await loadApp()}sb.auth.onAuthStateChange((_event,session)=>{if(session?.user){user=session.user;loadApp()}else if(!user)showApp(false)});
 </script></body></html>

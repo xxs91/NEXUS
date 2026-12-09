@@ -69,7 +69,7 @@ public final class VpnTunnelPlugin extends Plugin {
 
         final Config parsed;
         try {
-            parsed = Config.parse(new BufferedReader(new StringReader(rawConfig)));
+            parsed = Config.parse(new BufferedReader(new StringReader(withIpv6BlockRoute(rawConfig))));
             validateFullTunnel(parsed);
         } catch (Exception error) {
             call.reject("WireGuard 配置无效或未满足全隧道安全要求：" + safeMessage(error));
@@ -93,12 +93,43 @@ public final class VpnTunnelPlugin extends Plugin {
         }
         String rawConfig = call.getString("config");
         try {
-            Config parsed = Config.parse(new BufferedReader(new StringReader(rawConfig)));
+            Config parsed = Config.parse(new BufferedReader(new StringReader(withIpv6BlockRoute(rawConfig))));
             validateFullTunnel(parsed);
             startTunnel(call, parsed);
         } catch (Exception error) {
             call.reject("WireGuard 配置无效：" + safeMessage(error));
         }
+    }
+
+
+    /**
+     * The current Hong Kong VPS is IPv4-only. Route IPv6 into the WireGuard
+     * interface as well; the server has no IPv6 forwarding, so IPv6 is dropped
+     * rather than escaping directly over the device's physical network.
+     */
+    private String withIpv6BlockRoute(String rawConfig) {
+        String[] lines = rawConfig.split("\\r?\\n", -1);
+        boolean inPeer = false;
+        boolean foundAllowedIps = false;
+        StringBuilder output = new StringBuilder();
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith("[") && trimmed.endsWith("]")) inPeer = "[Peer]".equalsIgnoreCase(trimmed);
+            if (inPeer && trimmed.regionMatches(true, 0, "AllowedIPs", 0, 10)
+                    && trimmed.contains("=")) {
+                String[] pair = trimmed.split("=", 2);
+                String routes = pair[1].trim();
+                boolean hasIpv6Default = false;
+                for (String route : routes.split(",")) {
+                    if ("::/0".equals(route.trim())) hasIpv6Default = true;
+                }
+                if (!hasIpv6Default) line = pair[0] + "= " + routes + ", ::/0";
+                foundAllowedIps = true;
+            }
+            output.append(line).append('\\n');
+        }
+        if (!foundAllowedIps) throw new IllegalArgumentException("配置缺少 Peer AllowedIPs。");
+        return output.toString();
     }
 
     private void validateFullTunnel(Config config) throws Exception {
