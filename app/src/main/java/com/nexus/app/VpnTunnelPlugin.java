@@ -126,7 +126,7 @@ public final class VpnTunnelPlugin extends Plugin {
                 if (!hasIpv6Default) line = pair[0] + "= " + routes + ", ::/0";
                 foundAllowedIps = true;
             }
-            output.append(line).append('\\n');
+            output.append(line).append('\n');
         }
         if (!foundAllowedIps) throw new IllegalArgumentException("配置缺少 Peer AllowedIPs。");
         return output.toString();
