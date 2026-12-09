@@ -95,3 +95,49 @@ where not exists(select 1 from public.plans);
 -- IMPORTANT: after signing up, replace the UUID below with YOUR auth.users UUID,
 -- then run this statement manually to grant admin rights to your own account:
 -- insert into public.admin_users(user_id) values ('YOUR-USER-UUID') on conflict do nothing;
+
+
+-- NEXUS security hardening (idempotent).
+-- Users may edit only their display name; account_status is server/admin controlled.
+revoke update on public.profiles from authenticated;
+grant update (display_name) on public.profiles to authenticated;
+
+-- Order status and displayed amount are server-controlled. The client may submit
+-- only its own user_id and an active plan_id.
+create or replace function public.nexus_prepare_order()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_price text;
+begin
+  if new.user_id is distinct from (select auth.uid()) then
+    raise exception 'orders may only be created for the signed-in user';
+  end if;
+  select p.price_label into v_price
+    from public.plans p
+   where p.id = new.plan_id and p.is_active = true;
+  if v_price is null then
+    raise exception 'plan not found or inactive';
+  end if;
+  new.amount_label := v_price;
+  new.status := 'pending';
+  return new;
+end;
+$$;
+
+drop trigger if exists nexus_prepare_order_before_insert on public.orders;
+create trigger nexus_prepare_order_before_insert
+before insert on public.orders
+for each row execute function public.nexus_prepare_order();
+
+revoke insert, update on public.orders from authenticated;
+grant insert (user_id, plan_id) on public.orders to authenticated;
+grant update (status) on public.orders to authenticated;
+
+-- Ensure the trigger cannot be bypassed by direct client writes.
+drop policy if exists "orders own create" on public.orders;
+create policy "orders own create" on public.orders
+for insert to authenticated
+with check (user_id = (select auth.uid()) and status = 'pending');
