@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -23,62 +23,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Find newest ZIP
+      - name: Verify repository version and signing configuration
         shell: bash
         run: |
           set -euo pipefail
-          ZIP=$(find . -maxdepth 1 -type f -name 'NEXUS-*.zip' -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
-          if [[ -z "$ZIP" ]]; then
-            echo "No NEXUS-*.zip found."
-            exit 1
-          fi
-          echo "ZIP_PATH=$ZIP" >> "$GITHUB_ENV"
-          echo "Selected ZIP: $ZIP"
-
-      - name: Extract project
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/nexus-package
-          unzip -q "$ZIP_PATH" -d /tmp/nexus-package
-          PROJECT_DIR=$(find /tmp/nexus-package -type f -name package.json -printf '%h\n' |
-            while read -r DIR; do
-              if [[ -f "$DIR/settings.gradle" || -f "$DIR/settings.gradle.kts" ]] && [[ -f "$DIR/app/build.gradle" ]] && [[ -d "$DIR/app/src/main" ]]; then
-                echo "$DIR"
-                break
-              fi
-            done)
-          if [[ -z "$PROJECT_DIR" ]]; then
-            echo "Could not find a valid Android project."
-            exit 1
-          fi
-          echo "Project directory: $PROJECT_DIR"
-          # Keep the repository-controlled version and release-signing configuration.
-          rsync -a --exclude='.git/' --exclude='.github/' --exclude='/app/build.gradle' --exclude='/package.json' --exclude='/index.html' --exclude='/dist/index.html' --exclude='/app/src/main/assets/public/index.html' --exclude='/app/src/main/AndroidManifest.xml' --exclude='/app/src/main/java/com/nexus/app/MainActivity.java' --exclude='/app/src/main/res/values/styles.xml' --exclude='/app/src/main/res/values-v31/styles.xml' --exclude='/app/src/main/res/drawable/nexus_launch_background.xml' "$PROJECT_DIR/" ./
-
-      - name: Verify controlled version and signing configuration
-        shell: bash
-        run: |
-          set -euo pipefail
-          node -e "const p=require('./package.json'); if(p.version!=='1.0.22') process.exit(1); console.log('Package version:',p.version)"
-          grep -q 'versionCode 23' app/build.gradle
-          grep -q 'versionName "1.0.22"' app/build.gradle
+          node -e "const p=require('./package.json'); if(p.version!=='1.0.23') process.exit(1); console.log('Package version:',p.version)"
+          grep -q 'versionCode 24' app/build.gradle
+          grep -q 'versionName "1.0.23"' app/build.gradle
           grep -q 'signingConfigs.release' app/build.gradle
-          echo "Android version and release signing configuration verified."
-
-      - name: Save merged project
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Update NEXUS project from ZIP"
-            git push
-          else
-            echo "No project changes."
-          fi
+          echo "Repository version and release signing configuration verified."
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -169,7 +122,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: NEXUS-1.0.22-WireGuard
+          name: NEXUS-1.0.23-WireGuard
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
