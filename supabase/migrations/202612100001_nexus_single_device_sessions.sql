@@ -42,6 +42,9 @@ begin
     raise exception 'Invalid device identifier';
   end if;
 
+  -- Serialize simultaneous first-time claims for the same account.
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 0));
+
   select s.device_id, s.session_generation
     into v_previous_device, v_generation
     from public.nexus_device_sessions s
@@ -51,7 +54,7 @@ begin
   if not found then
     insert into public.nexus_device_sessions(user_id, device_id, device_label)
     values (v_user_id, p_device_id, left(coalesce(nullif(trim(p_device_label), ''), 'Android device'), 80))
-    returning public.nexus_device_sessions.session_generation into v_generation;
+    returning session_generation into v_generation;
     return query select true, false, v_generation;
     return;
   end if;
