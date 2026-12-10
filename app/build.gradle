@@ -10,7 +10,7 @@ def nexusKeyAlias = System.getenv('NEXUS_KEY_ALIAS')
 def nexusKeyPassword = System.getenv('NEXUS_KEY_PASSWORD')
 def nexusSigningEnabled = nexusKeystorePath && nexusKeystorePassword && nexusKeyAlias && nexusKeyPassword
 
-// NEXUS 1.0.25: first staged verification build; application behavior unchanged.
+// NEXUS 1.0.26: improve authentication error diagnostics after backend resume.
 android {
     namespace 'com.nexus.app'
     compileSdk 36
@@ -19,8 +19,8 @@ android {
         applicationId 'com.nexus.app'
         minSdk 24
         targetSdk 36
-        versionCode 26
-        versionName "1.0.25"
+        versionCode 27
+        versionName "1.0.26"
     }
 
     if (nexusSigningEnabled) {
