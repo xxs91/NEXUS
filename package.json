@@ -1,6 +1,6 @@
 {
   "name": "nexus-app",
-  "version": "1.0.25",
+  "version": "1.0.26",
   "private": true,
   "description": "NEXUS account and subscription management app",
   "scripts": {
