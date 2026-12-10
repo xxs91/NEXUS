@@ -169,6 +169,15 @@ $('grantBtn').onclick=async()=>{const uid=$('grantUid').value.trim(),pid=$('gran
 function logout(){sb.auth.signOut().then(()=>{user=null;showApp(false)})}$('logoutBtn').onclick=logout;$('topLogout').onclick=logout;
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabPanel').forEach(x=>x.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden')});
 
+// Primary bottom navigation: switch between Home, Countries and Settings.
+document.querySelectorAll('[data-screen]').forEach(button=>button.addEventListener('click',()=>{
+  const target=button.dataset.screen;
+  if(!['home','country','settings'].includes(target))return;
+  document.querySelectorAll('.mainScreen').forEach(screen=>screen.classList.toggle('hidden',screen.id!=='screen-'+target));
+  document.querySelectorAll('.bottom-item').forEach(item=>item.classList.toggle('active',item===button));
+  window.scrollTo({top:0,behavior:'auto'});
+}));
+
 // Real WireGuard connection: configuration is selected locally and kept in memory only.
 let wireguardConfig = null;
 let vpnBusy = false;
