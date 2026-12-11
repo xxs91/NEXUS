@@ -2,7 +2,7 @@
 set -euo pipefail
 
 DOMAIN="nexus-control.duckdns.org"
-REPO_RAW="https://raw.githubusercontent.com/xxs91/NEXUS/5039d222738a1f422b972c869168f4909960893a/control-api"
+REPO_RAW="https://raw.githubusercontent.com/xxs91/NEXUS/main/control-api"
 
 if [[ $EUID -ne 0 ]]; then echo "请使用 root 执行"; exit 1; fi
 if ! command -v wg >/dev/null || ! systemctl is-active --quiet wg-quick@wg0; then
