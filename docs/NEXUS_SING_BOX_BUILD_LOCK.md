@@ -6,7 +6,7 @@ Status: initial reproducible-build baseline; this file does not mean libbox has 
 
 - Upstream: https://github.com/SagerNet/sing-box
 - Release tag: `v1.14.8`
-- Upstream release commit prefix: `b557656` (verify the full commit object before producing a distributable artifact)
+- Upstream release commit prefix: `b5576563db0e9cd475f2140d40c269e99dab0085` (verified from the upstream GitHub tag)
 - Channel: stable release; do not use `1.15.0-alpha.*` for the first NEXUS integration.
 - License: GPL-3.0; include the corresponding license and source-offer/source distribution obligations with any distribution.
 
