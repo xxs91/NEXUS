@@ -60,6 +60,16 @@ Deno.serve(async (req: Request) => {
   if (sessionError) return json({ error: "device_session_lookup_failed" }, 500);
   if (!session || session.device_id !== deviceId) return json({ error: "device_session_not_current" }, 403);
 
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("account_status")
+    .eq("id", authData.user.id)
+    .maybeSingle();
+  if (profileError) return json({ error: "account_status_lookup_failed" }, 500);
+  if (profile?.account_status && profile.account_status !== "active") {
+    return json({ error: "account_not_active" }, 403);
+  }
+
   let upstream: Response;
   try {
     upstream = await fetch(new URL("/v1/peer/upsert", controlUrl), {
@@ -78,6 +88,22 @@ Deno.serve(async (req: Request) => {
   if (!upstream.ok) {
     console.error("NEXUS control API rejected provisioning", upstream.status, payload?.error);
     return json({ error: "provisioning_failed", detail: payload?.error ?? "upstream_error" }, 502);
+  }
+  if (typeof payload.assigned_address !== "string" ||
+      typeof payload.endpoint !== "string" ||
+      typeof payload.server_public_key !== "string") {
+    return json({ error: "invalid_control_response" }, 502);
+  }
+  const { error: registryError } = await admin.from("nexus_wireguard_devices").upsert({
+    user_id: authData.user.id,
+    device_id: deviceId,
+    public_key: publicKey,
+    assigned_ip: payload.assigned_address.split("/")[0],
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "user_id" });
+  if (registryError) {
+    console.error("NEXUS device registry write failed", registryError.message);
+    return json({ error: "device_registry_write_failed" }, 500);
   }
   return json({
     endpoint: payload.endpoint,
