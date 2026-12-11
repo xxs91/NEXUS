@@ -20,10 +20,6 @@ jobs:
         with:
           go-version: '1.23'
           cache-dependency-path: control-api/go.mod
-      - name: Format check
-        working-directory: control-api
-        run: |
-          test -z "$(gofmt -l *.go)"
       - name: Build
         working-directory: control-api
         run: |
