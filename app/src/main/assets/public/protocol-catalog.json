@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "status": "roadmap",
+  "protocols": [
+    {
+      "id": "wireguard",
+      "name": "WireGuard",
+      "engine": "wireguard-native",
+      "availability": "existing",
+      "summary": "快速、轻量的加密连接。"
+    },
+    {
+      "id": "amneziawg",
+      "name": "AmneziaWG",
+      "engine": "amnezia-official",
+      "availability": "planned",
+      "summary": "在 WireGuard 基础上增加流量特征混淆。"
+    },
+    {
+      "id": "vless-reality",
+      "name": "VLESS + REALITY",
+      "engine": "sing-box",
+      "availability": "planned",
+      "summary": "一种采用 REALITY 传输方式的代理连接。"
+    },
+    {
+      "id": "hysteria2",
+      "name": "Hysteria 2",
+      "engine": "sing-box",
+      "availability": "planned",
+      "summary": "针对高延迟和丢包网络优化的 QUIC 连接。"
+    },
+    {
+      "id": "shadowsocks",
+      "name": "Shadowsocks",
+      "engine": "sing-box",
+      "availability": "planned",
+      "summary": "轻量的加密代理连接。"
+    },
+    {
+      "id": "trojan",
+      "name": "Trojan",
+      "engine": "sing-box",
+      "availability": "planned",
+      "summary": "基于 TLS 的代理连接方式。"
+    },
+    {
+      "id": "tuic",
+      "name": "TUIC",
+      "engine": "sing-box",
+      "availability": "planned",
+      "summary": "基于 QUIC 的低延迟代理连接。"
+    }
+  ]
+}
