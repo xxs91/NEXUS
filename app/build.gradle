@@ -10,7 +10,7 @@ def nexusKeyAlias = System.getenv('NEXUS_KEY_ALIAS')
 def nexusKeyPassword = System.getenv('NEXUS_KEY_PASSWORD')
 def nexusSigningEnabled = nexusKeystorePath && nexusKeystorePassword && nexusKeyAlias && nexusKeyPassword
 
-// NEXUS 1.0.27: integrate Supabase single-device session authorization.
+// NEXUS 1.0.28: automatic per-device WireGuard provisioning and connection.
 android {
     namespace 'com.nexus.app'
     compileSdk 36
@@ -19,8 +19,8 @@ android {
         applicationId 'com.nexus.app'
         minSdk 24
         targetSdk 36
-        versionCode 28
-        versionName "1.0.27"
+        versionCode 29
+        versionName "1.0.28"
     }
 
     if (nexusSigningEnabled) {
