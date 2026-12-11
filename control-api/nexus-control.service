@@ -1,0 +1,25 @@
+[Unit]
+Description=NEXUS WireGuard Control API
+After=network-online.target wg-quick@wg0.service
+Wants=network-online.target
+Requires=wg-quick@wg0.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+EnvironmentFile=/etc/nexus-control.env
+ExecStart=/usr/local/bin/nexus-control-api
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/etc/wireguard /var/lib/nexus-control
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
