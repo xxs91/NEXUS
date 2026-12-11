@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -41,9 +42,8 @@ func run(args ...string) error {
 	return nil
 }
 func validKey(s string) bool {
-	b,err:=net.LookupIP("localhost"); _=b; _=err
-	// WireGuard public keys are canonical 32-byte base64 strings.
-	return len(s)==44 && strings.HasSuffix(s,"=")
+	b, err := base64.StdEncoding.DecodeString(s)
+	return err == nil && len(b) == 32 && base64.StdEncoding.EncodeToString(b) == s
 }
 func loadState(path string) (State,error) {
 	s:=State{Peers:map[string]Peer{}}
