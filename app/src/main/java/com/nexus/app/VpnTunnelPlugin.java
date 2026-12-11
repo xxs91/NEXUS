@@ -123,15 +123,15 @@ public final class VpnTunnelPlugin extends Plugin {
             String encrypted = prefs.getString(prefKey, null);
             if (encrypted == null) throw new IllegalStateException("本机尚未生成 WireGuard 密钥，请重新获取配置。");
             String privateKey = decryptPrivateKey(encrypted);
-            String rawConfig = "[Interface]\\n"
-                    + "PrivateKey = " + privateKey + "\\n"
-                    + "Address = " + assignedAddress + "\\n"
-                    + "DNS = " + dns + "\\n\\n"
-                    + "[Peer]\\n"
-                    + "PublicKey = " + serverPublicKey + "\\n"
-                    + "AllowedIPs = 0.0.0.0/0, ::/0\\n"
-                    + "Endpoint = " + endpoint + "\\n"
-                    + "PersistentKeepalive = 25\\n";
+            String rawConfig = "[Interface]\n"
+                    + "PrivateKey = " + privateKey + "\n"
+                    + "Address = " + assignedAddress + "\n"
+                    + "DNS = " + dns + "\n\n"
+                    + "[Peer]\n"
+                    + "PublicKey = " + serverPublicKey + "\n"
+                    + "AllowedIPs = 0.0.0.0/0, ::/0\n"
+                    + "Endpoint = " + endpoint + "\n"
+                    + "PersistentKeepalive = 25\n";
             call.getData().put("config", rawConfig);
             final Config parsed = Config.parse(new BufferedReader(new StringReader(withIpv6BlockRoute(rawConfig))));
             validateFullTunnel(parsed);
@@ -235,7 +235,7 @@ public final class VpnTunnelPlugin extends Plugin {
      * rather than escaping directly over the device's physical network.
      */
     private String withIpv6BlockRoute(String rawConfig) {
-        String[] lines = rawConfig.split("\\r?\\n", -1);
+        String[] lines = rawConfig.split("\\r?\n", -1);
         boolean inPeer = false;
         boolean foundAllowedIps = false;
         StringBuilder output = new StringBuilder();
