@@ -3,6 +3,10 @@ package com.nexus.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.VpnService;
+import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
 
 import androidx.activity.result.ActivityResult;
 
@@ -16,11 +20,20 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.wireguard.android.backend.GoBackend;
 import com.wireguard.android.backend.Tunnel;
 import com.wireguard.config.Config;
+import com.wireguard.crypto.Key;
+import com.wireguard.crypto.KeyPair;
 import com.wireguard.config.InetNetwork;
 import com.wireguard.config.Peer;
 
 import java.io.BufferedReader;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
@@ -57,6 +70,120 @@ public final class VpnTunnelPlugin extends Plugin {
                 state = newState == State.UP ? "connected" : "disconnected";
             }
         };
+    }
+
+
+    private static final String KEYSTORE_ALIAS = "nexus_wg_private_key_aes_v1";
+
+    @PluginMethod
+    public void getOrCreatePublicKey(PluginCall call) {
+        String accountId = call.getString("accountId");
+        if (accountId == null || accountId.trim().length() < 16) {
+            call.reject("缺少有效的账户标识。");
+            return;
+        }
+        try {
+            String prefName = "nexus_wireguard_keys";
+            String prefKey = "account_" + sha256(accountId.trim());
+            SharedPreferences prefs = getContext().getSharedPreferences(prefName, Activity.MODE_PRIVATE);
+            String encrypted = prefs.getString(prefKey, null);
+            KeyPair pair;
+            if (encrypted == null) {
+                pair = new KeyPair();
+                String sealed = encryptPrivateKey(pair.getPrivateKey().toBase64());
+                if (!prefs.edit().putString(prefKey, sealed).commit()) {
+                    call.reject("无法安全保存设备密钥。");
+                    return;
+                }
+            } else {
+                pair = new KeyPair(Key.fromBase64(decryptPrivateKey(encrypted)));
+            }
+            JSObject result = new JSObject();
+            result.put("publicKey", pair.getPublicKey().toBase64());
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("设备密钥生成或安全存储失败：" + safeMessage(error));
+        }
+    }
+
+    @PluginMethod
+    public void connectProvisioned(PluginCall call) {
+        String accountId = call.getString("accountId");
+        String endpoint = call.getString("endpoint");
+        String serverPublicKey = call.getString("serverPublicKey");
+        String assignedAddress = call.getString("assignedAddress");
+        String dns = call.getString("dns", "1.1.1.1");
+        if (accountId == null || endpoint == null || serverPublicKey == null || assignedAddress == null) {
+            call.reject("服务器下发的连接参数不完整。");
+            return;
+        }
+        try {
+            String prefKey = "account_" + sha256(accountId.trim());
+            SharedPreferences prefs = getContext().getSharedPreferences("nexus_wireguard_keys", Activity.MODE_PRIVATE);
+            String encrypted = prefs.getString(prefKey, null);
+            if (encrypted == null) throw new IllegalStateException("本机尚未生成 WireGuard 密钥，请重新获取配置。");
+            String privateKey = decryptPrivateKey(encrypted);
+            String rawConfig = "[Interface]\\n"
+                    + "PrivateKey = " + privateKey + "\\n"
+                    + "Address = " + assignedAddress + "\\n"
+                    + "DNS = " + dns + "\\n\\n"
+                    + "[Peer]\\n"
+                    + "PublicKey = " + serverPublicKey + "\\n"
+                    + "AllowedIPs = 0.0.0.0/0, ::/0\\n"
+                    + "Endpoint = " + endpoint + "\\n"
+                    + "PersistentKeepalive = 25\\n";
+            call.getData().put("config", rawConfig);
+            final Config parsed = Config.parse(new BufferedReader(new StringReader(withIpv6BlockRoute(rawConfig))));
+            validateFullTunnel(parsed);
+            Intent permissionIntent = VpnService.prepare(getContext());
+            if (permissionIntent != null) {
+                startActivityForResult(call, permissionIntent, "vpnPermissionResult");
+                return;
+            }
+            startTunnel(call, parsed);
+        } catch (Exception error) {
+            call.reject("自动配置或连接失败：" + safeMessage(error));
+        }
+    }
+
+    private String sha256(String value) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+        return Base64.encodeToString(digest, Base64.NO_WRAP | Base64.URL_SAFE);
+    }
+
+    private SecretKey getOrCreateEncryptionKey() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (keyStore.containsAlias(KEYSTORE_ALIAS)) {
+            return ((SecretKey) keyStore.getKey(KEYSTORE_ALIAS, null));
+        }
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(KEYSTORE_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build());
+        return generator.generateKey();
+    }
+
+    private String encryptPrivateKey(String privateKey) throws Exception {
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateEncryptionKey());
+        byte[] iv = cipher.getIV();
+        byte[] encrypted = cipher.doFinal(privateKey.getBytes(StandardCharsets.UTF_8));
+        return Base64.encodeToString(iv, Base64.NO_WRAP) + ":"
+                + Base64.encodeToString(encrypted, Base64.NO_WRAP);
+    }
+
+    private String decryptPrivateKey(String sealed) throws Exception {
+        String[] parts = sealed.split(":", 2);
+        if (parts.length != 2) throw new IllegalArgumentException("密钥存储格式无效。");
+        byte[] iv = Base64.decode(parts[0], Base64.NO_WRAP);
+        byte[] encrypted = Base64.decode(parts[1], Base64.NO_WRAP);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateEncryptionKey(), new GCMParameterSpec(128, iv));
+        return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
     }
 
     @PluginMethod
