@@ -172,13 +172,19 @@ function startNexusDeviceHeartbeat(){
       const {data,error}=await sb.rpc('nexus_check_device_session',{p_device_id:getNexusDeviceId()});
       if(error)throw error;
       if(data!==true){
-        clearInterval(deviceHeartbeat);deviceHeartbeat=null;user=null;
+        clearInterval(deviceHeartbeat);deviceHeartbeat=null;
+        // A replaced account session must lose both app access and its active VPN tunnel.
+        try{
+          const vpn=window.Capacitor?.Plugins?.NexusVpn;
+          if(vpn){const status=await vpn.getStatus();if(status.state==='connected')await vpn.disconnect();}
+        }catch(vpnError){console.warn('[NEXUS forced VPN disconnect]',vpnError);}
+        user=null;vpnProvisioned=false;
         await sb.auth.signOut({scope:'local'});
         showApp(false);
         msg('authMsg','此账号已在其他设备登录，本设备已自动退出。',true);
       }
     }catch(error){console.warn('[NEXUS device heartbeat]',error);}
-  },30000);
+  },10000);
 }
 
 const themeSelect=document.getElementById('themeMode');
@@ -226,7 +232,7 @@ $('saveProfile').onclick=async()=>{const name=$('profileNick').value.trim();cons
 async function checkAdmin(){const r=await sb.rpc('nexus_is_admin');if(r.data===true){$('adminTab').classList.remove('hidden');loadAdmin()}}
 async function loadAdmin(){const box=$('adminOrders'),r=await sb.from('orders').select('id,user_id,created_at,amount_label,status,plans(name)').eq('status','pending').order('created_at');if(r.error){box.textContent='无法读取订单：'+r.error.message;return}box.innerHTML=r.data?.length?r.data.map(o=>`<div class="row"><div><b>${escapeHtml(o.plans?.name||'订单')}</b><div class="small muted">UID: ${o.user_id}<br>${fmt(o.created_at)} · ${escapeHtml(o.amount_label||'')}</div></div><button data-id="${o.id}">标记已核实</button></div>`).join(''):'暂无待处理订单';box.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('orders').update({status:'approved'}).eq('id',b.dataset.id);if(error)alert(error.message);else loadAdmin()})}
 $('grantBtn').onclick=async()=>{const uid=$('grantUid').value.trim(),pid=$('grantPlan').value.trim();if(!uid||!pid)return msg('adminMsg','请填写用户 UID 和套餐 ID。',true);const r=await sb.rpc('nexus_grant_subscription',{p_user_id:uid,p_plan_id:pid});if(r.error)return msg('adminMsg',r.error.message,true);msg('adminMsg','订阅已开通。')};
-function logout(){if(deviceHeartbeat){clearInterval(deviceHeartbeat);deviceHeartbeat=null}sb.auth.signOut().then(()=>{user=null;showApp(false)})}$('logoutBtn').onclick=logout;$('topLogout').onclick=logout;
+async function logout(){if(deviceHeartbeat){clearInterval(deviceHeartbeat);deviceHeartbeat=null}try{const vpn=window.Capacitor?.Plugins?.NexusVpn;if(vpn){const status=await vpn.getStatus();if(status.state==='connected')await vpn.disconnect();}}catch(error){console.warn('[NEXUS logout VPN disconnect]',error)}vpnProvisioned=false;await sb.auth.signOut();user=null;showApp(false)}$('logoutBtn').onclick=logout;$('topLogout').onclick=logout;
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabPanel').forEach(x=>x.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden')});
 
 // Primary bottom navigation: switch between Home, Countries and Settings.
