@@ -10,7 +10,7 @@ def nexusKeyAlias = System.getenv('NEXUS_KEY_ALIAS')
 def nexusKeyPassword = System.getenv('NEXUS_KEY_PASSWORD')
 def nexusSigningEnabled = nexusKeystorePath && nexusKeystorePassword && nexusKeyAlias && nexusKeyPassword
 
-// NEXUS 1.0.28: automatic per-device WireGuard provisioning and connection.
+// NEXUS 1.0.28: automatic per-device WireGuard provisioning and connection.\n// Keep package.json and APK metadata versions synchronized.
 android {
     namespace 'com.nexus.app'
     compileSdk 36
