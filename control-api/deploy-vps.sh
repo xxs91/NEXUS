@@ -2,7 +2,7 @@
 set -euo pipefail
 
 DOMAIN="nexus-control.duckdns.org"
-REPO_RAW="https://raw.githubusercontent.com/xxs91/NEXUS/44f8d5d5ee17c460c1ce8838a232badc51cf8ef7/control-api"
+REPO_RAW="https://raw.githubusercontent.com/xxs91/NEXUS/5039d222738a1f422b972c869168f4909960893a/control-api"
 
 if [[ $EUID -ne 0 ]]; then echo "请使用 root 执行"; exit 1; fi
 if ! command -v wg >/dev/null || ! systemctl is-active --quiet wg-quick@wg0; then
@@ -14,7 +14,7 @@ if [[ ! -s /etc/wireguard/server_public.key || ! -s /etc/wireguard/wg0.conf ]]; 
 fi
 
 apt-get update -y
-apt-get install -y golang-go curl
+apt-get install -y golang-go curl openssl
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 curl -fsSL "$REPO_RAW/go.mod" -o "$TMP/go.mod"
