@@ -65,3 +65,16 @@ No stage is complete until CI and the relevant runtime tests pass. No protocol s
 - No removal of the current WireGuard engine during the migration.
 - No export or reuse of the Android device private key for external clients.
 - No secrets embedded in APK, web assets, source control or client configuration.
+
+## Licensing and dependency gate
+
+The official SagerNet/sing-box core is GPL-3.0. Before distributing an NEXUS APK that embeds libbox, resolve the app's licensing model: comply with GPL-3.0 for the combined distributed work (including corresponding source and notices) or obtain an appropriate separate commercial/licensing arrangement if available. Do not copy a prebuilt AAR from an unrelated fork simply to avoid this review. The initial CI spike may build and inspect the official libbox artifact without shipping it in a user-facing APK.
+
+Official Android integration is through the gomobile-generated libbox AAR and the Android platform interface/VpnService lifecycle, not by launching a CLI binary with ProcessBuilder. Pin a specific upstream sing-box tag/commit, build reproducibly with recorded Go/JDK/Android SDK/NDK versions, and verify artifact hashes and ABI contents. Third-party wrappers are reference material only; review their license, provenance and source before adoption.
+
+## Current integration findings
+
+- NEXUS is a native Java + Capacitor Android project, not a Flutter app; Flutter plugins cannot be dropped in as-is.
+- The current Android app already targets minSdk 24, compatible with the standard Android libbox target.
+- The official core build process uses gomobile bindings and an Android AAR; the host app must implement the platform interface and own the Android VPN lifecycle.
+- AmneziaWG remains a separate engine until compatibility is demonstrated against the exact upstream AWG implementation/version. Do not claim that standard sing-box automatically replaces the official AWG backend.
