@@ -82,7 +82,7 @@ body.dark-mode .back-line{color:#f2f3f5}
  <div class="connect-state" id="connectState">尚未连接</div><div class="connect-detail" id="connectDetail">准备就绪</div>
  <button class="connect-main-btn" id="connectBtn">连接</button>
  <div class="connect-region" style="cursor:default"><div><strong id="selectedRegion">🇭🇰 香港</strong><small id="selectedNode">Hong Kong · 47.238.166.225</small></div><span class="pill">可用节点</span></div>
- <div class="actions" style="justify-content:center;margin-top:12px"><button class="secondary" id="importConfigBtn">导入本机配置</button><input id="configFile" type="file" accept=".conf,text/plain" hidden></div>
+ <div class="notice" id="vpnNote">登录后自动为此设备生成专属密钥、获取连接配置并启动 WireGuard。私钥仅保存在本机 Android Keystore 中。</div>
  <div class="connect-meta"><span>◷ <b id="nodeLatency">—</b> 延迟</span><span>◇ 节点选择</span></div>
  <div class="demo-note" id="vpnNote">请先导入从服务器安全取得的 phone.conf。配置只在本机当前会话中使用，不会上传账户或云端。</div>
 </div>
@@ -216,7 +216,7 @@ const $=id=>document.getElementById(id),msg=(id,t,err=false)=>{const e=$(id);e.t
 function showApp(on){$('authView').classList.toggle('hidden',on);$('appView').classList.toggle('hidden',!on);$('topLogout').classList.toggle('hidden',!on)}
 async function auth(action){const email=$('email').value.trim(),password=$('password').value;if(!email)return msg('authMsg','请填写邮箱。',true);if(action!=='reset'&&!password)return msg('authMsg','请填写密码。',true);try{let r;if(action==='login')r=await sb.auth.signInWithPassword({email,password});if(action==='signup')r=await sb.auth.signUp({email,password,options:{data:{display_name:$('nickname').value.trim()}}});if(action==='reset')r=await sb.auth.resetPasswordForEmail(email);if(r.error)return msg('authMsg',r.error.message,true);if(action==='signup')return msg('authMsg','注册请求已提交，请检查邮箱并点击验证链接。');if(action==='reset')return msg('authMsg','密码重置邮件已发送，请检查邮箱。');msg('authMsg','账号验证成功，正在确认设备登录权限…');if(r.data.session?.user)await activateNexusSession(r.data.session);else msg('authMsg','登录已验证，但服务器未返回有效会话，请重新登录。',true)}catch(e){const detail=String(e?.message||e||'');const lower=detail.toLowerCase();let hint='认证请求失败：'+detail;if(/failed to fetch|network|timeout|load failed|connection|dns|ssl|certificate|aborterror/i.test(lower))hint='网络连接失败：无法访问 Supabase。请检查网络、DNS 或代理。';else if(/invalid login credentials/i.test(lower))hint='邮箱或密码不正确；这不代表账号被注销。';else if(/email not confirmed/i.test(lower))hint='邮箱尚未完成验证，请先查收验证邮件。';else if(/project.*paused|paused.*project/i.test(lower))hint='Supabase 项目可能已暂停，请到控制台恢复项目。';else if(/user.*not found/i.test(lower))hint='该邮箱在当前 Supabase 项目中没有对应账号。';msg('authMsg',hint,true);console.error('[NEXUS auth]',e)}}
 $('loginBtn').onclick=()=>auth('login');$('signupBtn').onclick=()=>auth('signup');$('resetBtn').onclick=()=>auth('reset');
-async function loadApp(){showApp(true);$('userEmail').textContent=user.email||'';let p=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();profile=p.data||{display_name:user.user_metadata?.display_name||'',account_status:'active'};$('welcome').textContent='你好，'+(profile.display_name||'NEXUS 用户');$('homeNick').textContent=profile.display_name||'未设置';$('profileNick').value=profile.display_name||'';$('accountStatus').textContent=profile.account_status||'active';await Promise.all([loadSubscription(),loadPlans(),loadOrders(),checkAdmin()])}
+async function loadApp(){showApp(true);$('userEmail').textContent=user.email||'';let p=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();profile=p.data||{display_name:user.user_metadata?.display_name||'',account_status:'active'};$('welcome').textContent='你好，'+(profile.display_name||'NEXUS 用户');$('homeNick').textContent=profile.display_name||'未设置';$('profileNick').value=profile.display_name||'';$('accountStatus').textContent=profile.account_status||'active';await Promise.all([loadSubscription(),loadPlans(),loadOrders(),checkAdmin()]);setTimeout(()=>{if(user?.id)provisionAndConnect(true).catch(showVpnError)},700)}
 async function loadSubscription(){const r=await sb.from('subscriptions').select('*,plans(name)').eq('user_id',user.id).eq('status','active').order('ends_at',{ascending:false}).limit(1).maybeSingle();$('subStatus').textContent=r.data?'有效 · '+(r.data.plans?.name||'订阅'):'暂无有效订阅';$('subEnd').textContent=r.data?fmt(r.data.ends_at):'—';$('homeSub').textContent=r.data?'有效订阅':'未订阅'}
 async function loadPlans(){const box=$('plansList'),r=await sb.from('plans').select('*').eq('is_active',true).order('sort_order');if(r.error){box.innerHTML='<div class="card muted">套餐暂不可用，请稍后重试。</div>';return}if(!r.data?.length){box.innerHTML='<div class="card muted">暂时没有上架套餐。</div>';return}box.innerHTML='';r.data.forEach(p=>{const c=document.createElement('div');c.className='card';c.innerHTML=`<span class="pill">${escapeHtml(p.duration_label||'服务套餐')}</span><h2>${escapeHtml(p.name)}</h2><div class="price">${escapeHtml(p.price_label||'价格待定')}</div><p class="muted">${escapeHtml(p.description||'')}</p><button>提交订单申请</button>`;c.querySelector('button').onclick=()=>createOrder(p);box.append(c)})}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -239,32 +239,54 @@ document.querySelectorAll('[data-screen]').forEach(button=>button.addEventListen
 }));
 
 // Real WireGuard connection: configuration is selected locally and kept in memory only.
-let wireguardConfig = null;
 let vpnBusy = false;
+let vpnProvisioned = false;
 const sheet = $('nodeSheet');
 $('openNodes')?.removeAttribute('onclick');
-$('importConfigBtn').onclick = () => $('configFile').click();
-$('configFile').addEventListener('change', async (event) => {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  try {
-    if (!file.name.toLowerCase().endsWith('.conf')) throw new Error('请选择 WireGuard .conf 配置文件。');
-    if (file.size > 64 * 1024) throw new Error('配置文件异常：大小不能超过 64 KB。');
-    const text = await file.text();
-    if (!text.includes('[Interface]') || !text.includes('[Peer]') || !text.includes('PrivateKey')) throw new Error('文件不是有效的 WireGuard 客户端配置。');
-    wireguardConfig = text;
-    $('vpnNote').textContent = '已在本机载入配置：' + file.name + '。不会上传到云端；退出应用后需要重新导入。';
-    $('connectState').textContent = '配置已就绪';
-    $('connectDetail').textContent = '香港 WireGuard 节点';
-    $('connectBtn').textContent = '连接';
-    msg('vpnNote','配置已载入本机内存。');
-  } catch (error) {
-    wireguardConfig = null;
-    $('vpnNote').textContent = error.message || '配置读取失败。';
-  } finally {
-    event.target.value = '';
+
+async function provisionAndConnect(showProgress = true) {
+  const plugin = window.Capacitor?.Plugins?.NexusVpn;
+  if (!plugin) throw new Error('原生 WireGuard 引擎不可用，请安装 NEXUS Android 正式版。');
+  if (!user?.id) throw new Error('登录状态已失效，请重新登录。');
+  const current = await plugin.getStatus();
+  if (current.state === 'connected') {
+    vpnProvisioned = true;
+    $('connectState').textContent = '已连接';
+    $('connectDetail').textContent = 'WireGuard 加密隧道运行中';
+    $('connectBtn').textContent = '断开连接';
+    return;
   }
-});
+  if (showProgress) {
+    $('connectRing').classList.add('connecting');
+    $('connectState').textContent = '正在获取专属配置';
+    $('connectDetail').textContent = '正在安全登记本机公钥…';
+  }
+  const keyResult = await plugin.getOrCreatePublicKey({accountId:user.id});
+  const {data,error} = await sb.functions.invoke('nexus-provision', {
+    body:{deviceId:getNexusDeviceId(),publicKey:keyResult.publicKey}
+  });
+  if (error) throw new Error(error.message || '服务器配置获取失败。');
+  if (!data?.endpoint || !data?.serverPublicKey || !data?.assignedAddress) {
+    throw new Error(data?.error || '服务器返回的 WireGuard 配置不完整。');
+  }
+  if (showProgress) {
+    $('connectState').textContent = '正在启动加密隧道';
+    $('connectDetail').textContent = '正在请求 Android VPN 权限并连接香港节点…';
+  }
+  await plugin.connectProvisioned({
+    accountId:user.id,
+    endpoint:data.endpoint,
+    serverPublicKey:data.serverPublicKey,
+    assignedAddress:data.assignedAddress,
+    dns:data.dns || '1.1.1.1'
+  });
+  vpnProvisioned = true;
+  $('connectRing').classList.remove('connecting');
+  $('connectState').textContent = '已连接';
+  $('connectDetail').textContent = 'WireGuard 加密隧道运行中';
+  $('connectBtn').textContent = '断开连接';
+  $('vpnNote').textContent = '本机专属配置已安全获取。私钥由 Android Keystore 加密保存，不会上传服务器。';
+}
 function showVpnError(error) {
   const message = (error && (error.message || error)) || '未知错误';
   $('connectState').textContent = '连接失败';
@@ -279,7 +301,7 @@ async function refreshVpnStatus() {
     const result = await plugin.getStatus();
     const connected = result.state === 'connected';
     $('connectState').textContent = connected ? '已连接' : '尚未连接';
-    $('connectDetail').textContent = connected ? 'WireGuard 加密隧道运行中' : (wireguardConfig ? '配置已就绪' : '请先导入本机配置');
+    $('connectDetail').textContent = connected ? 'WireGuard 加密隧道运行中' : (vpnProvisioned ? '专属配置已就绪' : '登录后自动获取专属配置');
     $('connectBtn').textContent = connected ? '断开连接' : '连接';
     $('connectRing').classList.toggle('connecting', false);
   } catch (_) {}
@@ -299,15 +321,7 @@ $('connectBtn').onclick = async () => {
       $('connectDetail').textContent = '隧道已断开';
       $('connectBtn').textContent = '连接';
     } else {
-      if (!wireguardConfig) throw new Error('请先点击“导入本机配置”，选择 phone.conf。');
-      $('connectRing').classList.add('connecting');
-      $('connectState').textContent = '正在连接';
-      $('connectDetail').textContent = '正在请求 Android VPN 权限并启动 WireGuard…';
-      await plugin.connect({config: wireguardConfig});
-      $('connectRing').classList.remove('connecting');
-      $('connectState').textContent = '已连接';
-      $('connectDetail').textContent = 'WireGuard 加密隧道运行中';
-      $('connectBtn').textContent = '断开连接';
+      await provisionAndConnect(true);
     }
   } catch (error) {
     showVpnError(error);
