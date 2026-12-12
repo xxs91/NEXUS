@@ -2,6 +2,9 @@ name: NEXUS sing-box libbox validation
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - temp/singbox-1.14.8-pin
 
 permissions:
   contents: read
