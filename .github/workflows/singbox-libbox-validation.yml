@@ -193,15 +193,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/libbox-api
           unzip -q app/libs/libbox-universal.aar classes.jar -d /tmp/libbox-api
-          for type in \\
-            io.nekohasekai.libbox.PlatformInterface \\
-            io.nekohasekai.libbox.TunOptions \\
-            io.nekohasekai.libbox.CommandServerHandler \\
-            io.nekohasekai.libbox.CommandServer \\
-            io.nekohasekai.libbox.OverrideOptions \\
-            io.nekohasekai.libbox.NetworkInterfaceIterator \\
-            io.nekohasekai.libbox.StringIterator \\
-            io.nekohasekai.libbox.InterfaceUpdateListener; do
+          for type in io.nekohasekai.libbox.PlatformInterface io.nekohasekai.libbox.TunOptions io.nekohasekai.libbox.CommandServerHandler io.nekohasekai.libbox.CommandServer io.nekohasekai.libbox.OverrideOptions io.nekohasekai.libbox.NetworkInterfaceIterator io.nekohasekai.libbox.StringIterator io.nekohasekai.libbox.InterfaceUpdateListener; do
             echo "===== $type ====="
             javap -classpath /tmp/libbox-api/classes.jar -public "$type"
           done
