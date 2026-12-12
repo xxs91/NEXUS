@@ -71,15 +71,15 @@ jobs:
 
       - name: Build libbox from source
         working-directory: sing-box
-        env:
-          GOARCH: ${{ matrix.go_arch }}
         run: |
           set -euo pipefail
-          go run ./cmd/internal/build_libbox -target android -platform "android/${GOARCH}"
+          # Keep the build helper on the host architecture. Select the Android
+          # target through gomobile's -target flag, not the process GOARCH.
+          go run ./cmd/internal/build_libbox -target android -platform "android/${{ matrix.go_arch }}"
           test -s libbox.aar
-          mkdir -p "dist/${GOARCH}"
-          cp libbox.aar "dist/${GOARCH}/libbox.aar"
-          sha256sum "dist/${GOARCH}/libbox.aar" | tee "dist/${GOARCH}/SHA256SUMS"
+          mkdir -p "dist/${{ matrix.go_arch }}"
+          cp libbox.aar "dist/${{ matrix.go_arch }}/libbox.aar"
+          sha256sum "dist/${{ matrix.go_arch }}/libbox.aar" | tee "dist/${{ matrix.go_arch }}/SHA256SUMS"
 
       - name: Inspect AAR structure
         working-directory: sing-box
