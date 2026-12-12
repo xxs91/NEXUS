@@ -188,6 +188,24 @@ jobs:
           done
           (cd app/libs && sha256sum --check SHA256SUMS)
 
+      - name: Inspect exact libbox Java API
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/libbox-api
+          unzip -q app/libs/libbox-universal.aar classes.jar -d /tmp/libbox-api
+          for type in \\
+            io.nekohasekai.libbox.PlatformInterface \\
+            io.nekohasekai.libbox.TunOptions \\
+            io.nekohasekai.libbox.CommandServerHandler \\
+            io.nekohasekai.libbox.CommandServer \\
+            io.nekohasekai.libbox.OverrideOptions \\
+            io.nekohasekai.libbox.NetworkInterfaceIterator \\
+            io.nekohasekai.libbox.StringIterator \\
+            io.nekohasekai.libbox.InterfaceUpdateListener; do
+            echo "===== $type ====="
+            javap -classpath /tmp/libbox-api/classes.jar -public "$type"
+          done
+
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
