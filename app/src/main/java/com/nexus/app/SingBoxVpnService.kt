@@ -4,6 +4,7 @@ import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import android.content.Intent
 import android.util.Log
+import java.net.InetAddress
 import io.nekohasekai.libbox.TunOptions
 
 /**
@@ -129,6 +130,6 @@ class SingBoxVpnService : VpnService() {
     }
 
     private fun io.nekohasekai.libbox.RoutePrefix.toIpPrefixCompat(): android.net.IpPrefix {
-        return android.net.IpPrefix(address(), prefix())
+        return android.net.IpPrefix(InetAddress.getByName(address()), prefix())
     }
 }
