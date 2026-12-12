@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32
+        uses: actions/setup-go@v5
         with:
           go-version: "1.26.11"
           cache: true
@@ -43,18 +43,22 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK and pinned NDK
+      - name: Set up Android NDK r28
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28
+
+      - name: Verify Android SDK and exact NDK
         working-directory: sing-box
-        shell: bash
+        env:
+          NDK_PATH: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
           set -euo pipefail
-          test -n "${ANDROID_HOME:-}"
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platform-tools" "platforms;android-36" "ndk;28.0.13004108"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.13004108" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/ndk/28.0.13004108/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+          test -f "$ANDROID_HOME/licenses/android-sdk-license"
+          test -f "$NDK_PATH/source.properties"
+          grep -q "Pkg.Revision = 28.0.13004108" "$NDK_PATH/source.properties"
+          echo "ANDROID_NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
 
       - name: Install upstream gomobile tools
         working-directory: sing-box
