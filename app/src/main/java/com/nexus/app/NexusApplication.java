@@ -9,6 +9,8 @@ import android.util.Log;
 import io.nekohasekai.libbox.Libbox;
 import io.nekohasekai.libbox.SetupOptions;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.util.Locale;
 
@@ -41,6 +43,12 @@ public final class NexusApplication extends Application {
                     : packageInfo.versionCode;
             String versionName = packageInfo.versionName == null ? "unknown" : packageInfo.versionName;
 
+            JSONObject metadata = new JSONObject();
+            metadata.put("os", "Android " + Build.VERSION.RELEASE);
+            metadata.put("sdk", Build.VERSION.SDK_INT);
+            metadata.put("manufacturer", Build.MANUFACTURER);
+            metadata.put("model", Build.MODEL);
+
             SetupOptions options = new SetupOptions();
             options.setBasePath(base.getAbsolutePath());
             options.setWorkingPath(working.getAbsolutePath());
@@ -50,10 +58,7 @@ public final class NexusApplication extends Application {
             options.setDebug((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
             options.setAppVersion(Long.toString(versionCode));
             options.setAppMarketingVersion(versionName);
-            options.setPlatformMetadata("{\\"os\\":\\"Android " + Build.VERSION.RELEASE
-                    + "\\",\\"sdk\\":" + Build.VERSION.SDK_INT
-                    + ",\\"manufacturer\\":\\"" + Build.MANUFACTURER
-                    + "\\",\\"model\\":\\"" + Build.MODEL + "\\"}");
+            options.setPlatformMetadata(metadata.toString());
             Libbox.setup(options);
             libboxReady = true;
             Log.i(TAG, "libbox initialized");
