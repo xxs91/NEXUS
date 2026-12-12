@@ -21,6 +21,10 @@ Status: initial reproducible-build baseline; this file does not mean libbox has 
 ## Build policy
 
 - Build from the upstream immutable tag, then record the resolved full Git commit SHA and SHA-256 of the resulting AAR.
+- Go toolchain: `1.26.11` (upstream v1.14.8 Android CI pin; satisfies `go 1.26.0` in `go.mod`).
+- JDK: Eclipse Temurin `17` (upstream Android library build requirement).
+- Android NDK: `28.0.13004108` / r28 (the exact NDK version hard-coded by upstream `cmd/internal/build_shared/sdk.go`).
+- gomobile/gobind: `github.com/sagernet/gomobile` `v0.1.13` (upstream `make lib_install` target).
 - Pin Go, gomobile, Android SDK, NDK, JDK, and GitHub Actions by exact versions/commit SHAs in the build workflow before relying on CI output.
 - Do not use a third-party prebuilt AAR as a substitute for the upstream source build.
 - Build the AAR in isolation first. Do not change the production Android dependency graph, existing WireGuard backend, VPS configuration, or release workflow until the isolated artifact passes validation.
