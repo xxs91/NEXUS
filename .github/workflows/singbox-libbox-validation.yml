@@ -1,0 +1,90 @@
+name: NEXUS sing-box libbox validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-singbox-libbox-validation
+  cancel-in-progress: true
+
+jobs:
+  build-libbox:
+    name: Build libbox (${{ matrix.go_arch }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        go_arch: [arm64, arm, amd64, "386"]
+    steps:
+      - name: Checkout pinned sing-box source
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          repository: SagerNet/sing-box
+          ref: b5576563db0e9cd475f2140d40c269e99dab0085
+          path: sing-box
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32
+        with:
+          go-version: "1.26.11"
+          cache: true
+          cache-dependency-path: sing-box/go.sum
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK and pinned NDK
+        working-directory: sing-box
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${ANDROID_HOME:-}"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "ndk;28.0.13004108"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.13004108" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/ndk/28.0.13004108/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Install upstream gomobile tools
+        working-directory: sing-box
+        run: |
+          set -euo pipefail
+          make lib_install
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          test -x "$(go env GOPATH)/bin/gomobile"
+          test -x "$(go env GOPATH)/bin/gobind"
+
+      - name: Build libbox from source
+        working-directory: sing-box
+        env:
+          GOARCH: ${{ matrix.go_arch }}
+        run: |
+          set -euo pipefail
+          go run ./cmd/internal/build_libbox -target android -platform "android/${GOARCH}"
+          test -s libbox.aar
+          mkdir -p "dist/${GOARCH}"
+          cp libbox.aar "dist/${GOARCH}/libbox.aar"
+          sha256sum "dist/${GOARCH}/libbox.aar" | tee "dist/${GOARCH}/SHA256SUMS"
+
+      - name: Inspect AAR structure
+        working-directory: sing-box
+        run: |
+          set -euo pipefail
+          unzip -l "dist/${{ matrix.go_arch }}/libbox.aar"
+          unzip -p "dist/${{ matrix.go_arch }}/libbox.aar" AndroidManifest.xml >/dev/null
+
+      - name: Upload validation artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nexus-libbox-${{ matrix.go_arch }}
+          path: sing-box/dist/${{ matrix.go_arch }}
+          if-no-files-found: error
+          retention-days: 7
