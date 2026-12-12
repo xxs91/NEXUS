@@ -2,6 +2,7 @@ package com.nexus.app
 
 import android.app.Application
 import android.os.Build
+import android.content.pm.PackageInfo
 import android.util.Log
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.SetupOptions
@@ -29,6 +30,10 @@ class NexusApplication : Application() {
             working.mkdirs()
             temporary.mkdirs()
 
+            val packageInfo = packageManager.getPackageInfo(packageName, 0)
+            val versionCode = if (Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode else @Suppress("DEPRECATION") packageInfo.versionCode.toLong()
+            val versionName = packageInfo.versionName ?: "unknown"
+
             val options = SetupOptions().apply {
                 basePath = base.absolutePath
                 workingPath = working.absolutePath
@@ -36,8 +41,8 @@ class NexusApplication : Application() {
                 fixAndroidStack = true
                 logMaxLines = 2000
                 debug = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
-                appVersion = BuildConfig.VERSION_CODE.toString()
-                appMarketingVersion = BuildConfig.VERSION_NAME
+                appVersion = versionCode.toString()
+                appMarketingVersion = versionName
                 platformMetadata = """{"os":"Android ${Build.VERSION.RELEASE}","sdk":${Build.VERSION.SDK_INT},"manufacturer":"${Build.MANUFACTURER}","model":"${Build.MODEL}"}"""
             }
             Libbox.setup(options)
