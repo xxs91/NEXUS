@@ -60,8 +60,17 @@ public final class SingBoxVpnService extends VpnService {
 
         ParcelFileDescriptor descriptor = builder.establish();
         if (descriptor == null) throw new IllegalStateException("Android refused to establish the sing-box TUN");
-        tunDescriptor = descriptor;
-        return descriptor.getFd();
+        // Transfer descriptor ownership to libbox. getFd() alone leaves both
+        // Java and the native engine owning the same descriptor, which can break
+        // tunnel teardown/restart and leak the underlying TUN resource.
+        try {
+            int detachedFd = descriptor.detachFd();
+            tunDescriptor = null;
+            return detachedFd;
+        } catch (Exception error) {
+            try { descriptor.close(); } catch (Exception ignored) { }
+            throw error;
+        }
     }
 
     private static void addAddresses(Builder builder, RoutePrefixIterator iterator) throws Exception {
