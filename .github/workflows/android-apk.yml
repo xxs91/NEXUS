@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - fix/splash-first-frame-overlay-1.0.30
     paths:
       - 'app/**'
       - 'index.html'
