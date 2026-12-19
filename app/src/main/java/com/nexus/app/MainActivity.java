@@ -37,6 +37,16 @@ public class MainActivity extends BridgeActivity {
     private boolean pageReady;
     private boolean splashDismissScheduled;
 
+    // Install the opaque native splash as soon as BridgeActivity replaces its
+    // content view. Waiting until onCreate() returns can expose one WebView frame.
+    @Override
+    public void onContentChanged() {
+        super.onContentChanged();
+        if (nativeSplash == null) {
+            showNativeSplash();
+        }
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         // Complete the AndroidX/system splash handoff before the Activity is created.
@@ -87,6 +97,8 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void showNativeSplash() {
+        // onContentChanged() and onCreate() may both reach this method.
+        if (nativeSplash != null) return;
         View decor = getWindow().getDecorView();
         if (!(decor instanceof ViewGroup)) return;
 
