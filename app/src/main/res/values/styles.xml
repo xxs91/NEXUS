@@ -13,6 +13,7 @@
 
     <style name="AppTheme" parent="@style/NexusBaseTheme" />
 
+    <!-- Keep the system splash status bar transparent to match AppTheme and MainActivity. -->
     <!-- Dedicated AndroidX/system launch theme. It switches to AppTheme
          before MainActivity creates the Capacitor WebView. -->
     <style name="NexusStartingTheme" parent="Theme.SplashScreen">
