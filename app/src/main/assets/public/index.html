@@ -95,12 +95,13 @@ body.dark-mode .back-line{color:#f2f3f5}
 <div class="settings-heading"><div class="tag">YOUR ACCOUNT</div><h2>设置</h2></div><nav class="tabs"><button class="active" data-tab="home">个人中心</button><button data-tab="plans">服务套餐</button><button data-tab="orders">我的订单</button><button data-tab="profile">个人资料</button><button data-tab="about">关于 NEXUS</button><button data-tab="admin" id="adminTab" class="hidden">管理后台</button></nav>
 <section id="tab-home" class="tabPanel"><div class="card hero"><div class="tag">ACCOUNT OVERVIEW</div><h1 id="welcome">账户中心</h1><div class="muted" id="userEmail"></div><div class="row"><span>账户状态</span><b id="accountStatus" class="status">—</b></div><div class="row"><span>当前订阅</span><b id="subStatus">暂无有效订阅</b></div><div class="row"><span>到期时间</span><b id="subEnd">—</b></div></div><div class="grid"><div class="card"><div class="muted">账户昵称</div><h2 id="homeNick">—</h2><div class="small muted">你的 NEXUS 账户</div></div><div class="card"><div class="muted">订阅状态</div><h2 id="homeSub">未订阅</h2><div class="small muted">订阅由管理端确认生效</div></div></div><div class="card appearance-card"><div class="section-title">外观模式</div><p class="muted small">选择适合当前环境的显示方式</p><label class="field"><span>主题</span><select id="themeMode" aria-label="外观模式"><option value="system">跟随系统</option><option value="light">浅色模式</option><option value="dark">深色模式</option></select></label></div><div class="card security-card" id="connectionSecurity">
 <div class="section-title">安全连接方式</div>
-<p class="muted small">当前已接入 WireGuard 自动配置与连接。OpenVPN 尚未接入，暂不可用。</p>
+<p class="muted small">NEXUS 采用多引擎架构。只有已完成接入与验证的引擎才能启用；未完成的方案会明确标记为开发中，不会显示为可连接。</p>
 <div class="protocol-options" role="radiogroup" aria-label="安全连接协议">
-<label class="protocol-option"><input type="radio" name="vpnProtocol" value="wireguard"><span class="protocol-copy"><b>WireGuard</b><small>现代 VPN 协议 · 登录后自动获取专属配置</small></span></label>
-<label class="protocol-option" aria-disabled="true"><input type="radio" name="vpnProtocol" value="openvpn" disabled><span class="protocol-copy"><b>OpenVPN</b><small>暂未接入 · 不可用</small></span></label>
+<label class="protocol-option"><input type="radio" name="vpnProtocol" value="wireguard"><span class="protocol-copy"><b>WireGuard</b><small>已接入 · 登录后自动获取专属配置</small></span></label>
+<label class="protocol-option" aria-disabled="true"><input type="radio" name="vpnProtocol" value="amneziawg" disabled><span class="protocol-copy"><b>AmneziaWG</b><small>开发中 · 尚未接入运行引擎</small></span></label>
+<label class="protocol-option" aria-disabled="true"><input type="radio" name="vpnProtocol" value="singbox" disabled><span class="protocol-copy"><b>Sing-box</b><small>核心构建验证已完成 · Android 运行链路尚未验收</small></span></label>
 </div>
-<div class="security-note" id="protocolStatus" role="status">当前使用 WireGuard；登录后自动获取专属配置并连接。</div>
+<div class="security-note" id="protocolStatus" role="status">当前使用 WireGuard；其他引擎完成接入和验证后再开放选择。</div>
 </div><div class="notice">当前版本暂不接入在线支付。你可以浏览套餐并提交订单申请，管理员确认后更新订阅状态。</div></section>
 <section id="tab-plans" class="tabPanel hidden"><div class="section-title">服务套餐</div><div id="plansList" class="grid"><div class="card muted">正在加载套餐…</div></div></section>
 <section id="tab-orders" class="tabPanel hidden"><div class="section-title">我的订单</div><div class="card" id="ordersList">正在加载订单…</div></section>
@@ -191,14 +192,24 @@ const themeSelect=document.getElementById('themeMode');
 const protocolRadios=[...document.querySelectorAll('input[name="vpnProtocol"]')];
 const protocolStatus=document.getElementById('protocolStatus');
 function loadProtocolPreference(){
-  const saved='wireguard';localStorage.setItem('nexus-vpn-protocol','wireguard');
+  // Only an engine with a completed native runtime may be selected.
+  // Never persist a planned engine as active.
+  const saved='wireguard';
   protocolRadios.forEach(r=>r.checked=(r.value===saved));
-  if(protocolStatus) protocolStatus.textContent='当前使用 WireGuard；OpenVPN 尚未接入。';
+  try{localStorage.setItem('nexus-vpn-protocol',saved)}catch(_){}
+  if(protocolStatus) protocolStatus.textContent='当前使用 WireGuard；AmneziaWG 与 Sing-box 尚未通过运行验收。';
 }
 protocolRadios.forEach(r=>r.addEventListener('change',()=>{
   if(!r.checked)return;
-  localStorage.setItem('nexus-vpn-protocol',r.value);
-  if(protocolStatus) protocolStatus.textContent='当前使用 WireGuard；OpenVPN 尚未接入。';
+  if(r.value!=='wireguard'){
+    r.checked=false;
+    const active=protocolRadios.find(x=>x.value==='wireguard');
+    if(active)active.checked=true;
+    if(protocolStatus)protocolStatus.textContent='该引擎尚未完成接入与验证，暂不能切换。';
+    return;
+  }
+  try{localStorage.setItem('nexus-vpn-protocol','wireguard')}catch(_){}
+  if(protocolStatus)protocolStatus.textContent='当前使用 WireGuard；AmneziaWG 与 Sing-box 尚未通过运行验收。';
 }));
 loadProtocolPreference();
 function applyTheme(mode){
